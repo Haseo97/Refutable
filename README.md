@@ -80,7 +80,7 @@ The author can call `RespondToCounterExample(index, text)` to append a plain-tex
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
     reader([Reader]) -- "gnoweb URL<br/>:sim?churn=10&grants=250" --> render
     challenger([Challenger]) -- "MsgCall<br/>SubmitCounterExample" --> submit
     author([Author]) -- "MsgCall<br/>RespondToCounterExample" --> respond
