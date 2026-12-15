@@ -10,12 +10,11 @@ Research papers, governance proposals and tokenomics docs ship as static PDFs. T
 
 ## Live deployment
 
-| Network | Status |
-|---|---|
-| Onyx testnet (`onyx-1`) | **Live:** [the paper](https://onyx.testnets.gno.land/r/g1us3r5d5k9vqw2hp0sq9yvzj48nm563mh8ctkch/refutable/treasury) · [a breaking stress-test](https://onyx.testnets.gno.land/r/g1us3r5d5k9vqw2hp0sq9yvzj48nm563mh8ctkch/refutable/treasury:sim?churn=10&grants=250) · [sensitivity map](https://onyx.testnets.gno.land/r/g1us3r5d5k9vqw2hp0sq9yvzj48nm563mh8ctkch/refutable/treasury:map) · [counter-examples](https://onyx.testnets.gno.land/r/g1us3r5d5k9vqw2hp0sq9yvzj48nm563mh8ctkch/refutable/treasury:counterexamples) |
-| Mainnet (`gnoland-1`) | Not deployed yet |
+**Mainnet (`gnoland-1`):** [the paper](https://gno.land/r/g1us3r5d5k9vqw2hp0sq9yvzj48nm563mh8ctkch/refutable/treasury) · [a breaking stress-test](https://gno.land/r/g1us3r5d5k9vqw2hp0sq9yvzj48nm563mh8ctkch/refutable/treasury:sim?churn=10&grants=250) · [sensitivity map](https://gno.land/r/g1us3r5d5k9vqw2hp0sq9yvzj48nm563mh8ctkch/refutable/treasury:map) · [counter-examples](https://gno.land/r/g1us3r5d5k9vqw2hp0sq9yvzj48nm563mh8ctkch/refutable/treasury:counterexamples) · [model code](https://gno.land/r/g1us3r5d5k9vqw2hp0sq9yvzj48nm563mh8ctkch/refutable/treasury$source&file=model.gno)
 
-The Onyx deployment holds one real counter-example (C1, `churn=10&grants=250`, block 1849785), submitted from a second key, so its banner is visible. Onyx runs the first build. The current code adds the audit fixes listed under [Changes since the Onyx build](#changes-since-the-onyx-build), which reach chain with the mainnet deploy.
+Both packages went live on 2026-12-15 through the mainnet package approver (framework submitted at block 2301383, paper at 2301385). The paper holds one real counter-example: C1 with `churn=10&grants=250`, submitted from a second key at block 2303246 (tx `tfUgHxHhBk1tcM7oJCUcuPPvSYz0b4oo3mvZL8PV7GQ=`), so its warning banner is visible.
+
+An earlier build also runs on the Onyx testnet ([paper](https://onyx.testnets.gno.land/r/g1us3r5d5k9vqw2hp0sq9yvzj48nm563mh8ctkch/refutable/treasury)); see [Changes since the Onyx build](#changes-since-the-onyx-build).
 
 | Package | Path |
 |---|---|
@@ -54,7 +53,7 @@ When a stress-test breaks a claim, the `:sim` page shows a wallet link and a gno
 gnokey maketx call -pkgpath "gno.land/r/g1us3r5d5k9vqw2hp0sq9yvzj48nm563mh8ctkch/refutable/treasury" \
   -func SubmitCounterExample -args "C1" -args "churn=10&grants=250" \
   -gas-fee 100000ugnot -gas-wanted 40000000 -broadcast \
-  -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 YOUR_KEY
+  -chainid gnoland-1 -remote https://rpc.gno.land:443 YOUR_KEY
 ```
 
 `SubmitCounterExample(claimID, params)`:
@@ -69,7 +68,7 @@ Missing keys take the author's defaults. Claim IDs are case-insensitive.
 To test a candidate for free before paying, query `Check`:
 
 ```sh
-gnokey query vm/qeval -remote https://rpc.onyx.testnets.gno.land:443 \
+gnokey query vm/qeval -remote https://rpc.gno.land:443 \
   -data 'gno.land/r/g1us3r5d5k9vqw2hp0sq9yvzj48nm563mh8ctkch/refutable/treasury.Check("C1","churn=10&grants=250")'
 ```
 
