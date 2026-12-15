@@ -75,7 +75,9 @@ gnokey query vm/qeval -remote https://rpc.onyx.testnets.gno.land:443 \
 
 It returns `(valid, holds, detail)`. The first build on Onyx returns `(holds, detail)`.
 
-The author can call `RespondToCounterExample(index, text)` to append a plain-text response (at most 8 per entry, 600 bytes each). Responses are escaped so they cannot restyle or hide anything. No function edits or deletes an entry.
+Every `:sim` page that breaks a claim prints this query next to the transaction, filled in, so readers can verify before paying.
+
+The author can call `RespondToCounterExample(index, text)` to append a plain-text response (at most 8 per entry, 600 bytes each). Responses are escaped (markdown, `$` math, HTML entities) and stripped of control and bidirectional-override characters, so they cannot restyle, hide or disguise anything. No function edits or deletes an entry.
 
 ## Architecture
 
@@ -175,11 +177,11 @@ func Render(path string) string {
 | Counter-examples per claim | 200 |
 | Author responses | 8 per entry, 600 bytes each |
 
-Measured costs on gnodev (v1.8.1):
+Measured costs on gno v1.9.0, the version mainnet runs since block 2300800:
 
-- `SubmitCounterExample` uses ~14–16M gas. Its storage is ~3.5 KB per entry (≈0.35 GNOT deposit at 100 ugnot/byte), or ~9 KB for the very first entry, which creates the ledger chunk.
-- Rendering the home page costs ~0.4B gas and `:map` ~0.6B, against a 3B gas budget per query.
-- On Onyx, deploying the first build used 52M + 46M gas.
+- `SubmitCounterExample` uses ~14–18M gas. Storage is ~3.5 KB for a further entry on a claim (≈0.35 GNOT deposit at 100 ugnot/byte), ~6.3 KB for a claim's first entry and ~9.3 KB for the very first entry, which creates the ledger chunk.
+- Rendering costs ~0.1B gas for the home and `:sim` pages and ~0.55–0.73B for `:map`, against a 3B gas budget per query.
+- Deploying stores 37.8 KB (framework) + 45.7 KB (paper), about 8.4 GNOT of deposit. Mainnet simulation: 61M + 51M gas.
 
 ## Tests
 
@@ -209,7 +211,10 @@ The packages on Onyx are the first build. Gno packages are immutable, so these f
 - `Check` returns `(valid, holds, detail)`;
 - case-insensitive claim IDs;
 - deterministic parse errors;
-- grammar of the warning banner.
+- grammar of the warning banner;
+- gno v1.9.0: `$` escaped in user text (gnoweb now renders `$…$` as math), control and bidi characters stripped;
+- a free `Check` query printed next to every counter-example transaction;
+- the home page's "open problem" (C2) turns into a credit once C2 falls on chain.
 
 ## Known limitations
 

@@ -2,6 +2,7 @@ package treasury
 
 import (
 	"chain/runtime"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -101,7 +102,12 @@ func renderHome() string {
 		sb.WriteString("- [" + ex.name + "](" + simBase + ex.q + ") `" + ex.q + "`: " + summary(v) + "\n")
 	}
 	sb.WriteString("\nOr open the [sensitivity map](" + mapURL + "): the realm sweeps each parameter across its whole domain and colors every cell by which claims survive.\n\n")
-	sb.WriteString("> **Open problem:** nobody has broken C2 by changing a single parameter. It takes a combination.\n\n")
+	if n := book.CountFor("C2"); n == 0 {
+		sb.WriteString("> **Open problem:** C2 is unbroken. No single parameter breaks it on its own: it takes a combination. Be the first.\n\n")
+	} else if first, ok := book.FirstFor("C2"); ok {
+		sb.WriteString("> **Solved problem:** C2 resisted every single-parameter change, but a combination broke it: [`" + first.Changed + "`](" + simBase + first.Changed +
+			"), found by `" + first.Submitter.String() + "` (" + rf.Plural(n, "counter-example") + " so far).\n\n")
+	}
 
 	sb.WriteString("## Submit a counter-example\n\n")
 	sb.WriteString("When a stress-test breaks a claim, the page gives you a ready-made transaction. `SubmitCounterExample(claimID, params)` re-runs the model on chain, " +
@@ -254,26 +260,36 @@ func submitSection(p rf.Params, vs []rf.Verdict) string {
 		body := "You found assumptions inside the declared domain where **" + c.ID + " (" + c.Title + ")** fails: " + rf.PlainText(vs[i].Detail) + ".\n\n" +
 			"[Submit it with your wallet](" + link + "), or with gnokey:\n\n" +
 			"```\n" + gnokeyCmd(c.ID, args) + "\n```\n\n" +
+			"Want proof first? This free read-only query runs the same check the transaction will:\n\n" +
+			"```\n" + qevalCmd(c.ID, args) + "\n```\n\n" +
 			"The realm will re-run the model, verify the failure and pin your counter-example to the top of the paper. " +
-			"Storing it locks a storage deposit of about 0.4 GNOT from your account."
+			"Storing it locks a storage deposit of roughly 0.4 to 1 GNOT from your account (most for a claim's first counter-example)."
 		sb.WriteString(rf.Alert("TIP", "Counter-example found for "+c.ID, body))
 	}
 	return sb.String()
 }
 
-func gnokeyCmd(claimID, args string) string {
-	chainID := runtime.ChainID()
-	remote := "http://127.0.0.1:26657"
-	switch chainID {
+// rpcRemote is the public RPC for the chain this realm runs on.
+func rpcRemote() string {
+	switch runtime.ChainID() {
 	case "gnoland-1":
-		remote = "https://rpc.gno.land:443"
+		return "https://rpc.gno.land:443"
 	case "onyx-1":
-		remote = "https://rpc.onyx.testnets.gno.land:443"
+		return "https://rpc.onyx.testnets.gno.land:443"
 	}
+	return "http://127.0.0.1:26657"
+}
+
+func gnokeyCmd(claimID, args string) string {
 	return "gnokey maketx call -pkgpath \"" + pkgFull + "\" \\\n" +
 		"  -func SubmitCounterExample -args \"" + claimID + "\" -args \"" + args + "\" \\\n" +
 		"  -gas-fee 100000ugnot -gas-wanted 40000000 -broadcast \\\n" +
-		"  -chainid " + chainID + " -remote " + remote + " YOUR_KEY"
+		"  -chainid " + runtime.ChainID() + " -remote " + rpcRemote() + " YOUR_KEY"
+}
+
+func qevalCmd(claimID, args string) string {
+	return "gnokey query vm/qeval -remote " + rpcRemote() + " \\\n" +
+		"  -data '" + pkgFull + ".Check(\"" + claimID + "\",\"" + args + "\")'"
 }
 
 func diffTable(def, r rf.Result) string {
@@ -417,9 +433,11 @@ func renderMap(query string) string {
 
 func renderList(query string) string {
 	page := 1
-	if strings.HasPrefix(query, "page=") {
-		if n, err := strconv.Atoi(query[len("page="):]); err == nil {
-			page = n
+	if len(query) <= rf.MaxQueryLen {
+		if q, err := url.ParseQuery(query); err == nil {
+			if n, err := strconv.Atoi(q.Get("page")); err == nil {
+				page = n
+			}
 		}
 	}
 	var sb strings.Builder

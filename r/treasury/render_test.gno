@@ -34,6 +34,7 @@ func TestRenderHome(t *testing.T) {
 		"[Bear market](/r/g1us3r5d5k9vqw2hp0sq9yvzj48nm563mh8ctkch/refutable/treasury:sim?churn=10&grants=250) `churn=10&grants=250`: breaks C1, C3 ❌",
 		"`inflation=40`: all claims hold ✅",
 		"$source&file=model.gno",
+		"> **Open problem:** C2 is unbroken.",
 	)
 	if len(out) > 60_000 {
 		t.Fatalf("home too large: %d bytes", len(out))
@@ -49,6 +50,8 @@ func TestRenderSimBreaking(t *testing.T) {
 		"> [!TIP] Counter-example found for C3",
 		`-func SubmitCounterExample -args "C1" -args "churn=10&grants=250"`,
 		"$help&func=SubmitCounterExample",
+		`refutable/treasury.Check("C1","churn=10&grants=250")'`,
+		"-remote http://127.0.0.1:26657",
 		"| Runway | > 48 months | **32 months** |",
 		"| User churn | **10 %/mo** |",
 	)

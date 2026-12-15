@@ -200,8 +200,17 @@ func TestBookAppendOnly(t *testing.T) {
 	if len(got.Responses) != 1 || got.Responses[0].Text != `Fair. \*Line one\* line \[two\]\(x\)` {
 		t.Fatalf("response %+v", got.Responses)
 	}
+	// gnoweb renders $…$ as math since gno v1.9.0; entities must stay literal too
+	if got := PlainText("costs $x^2$ & &lt;b&gt;"); got != `costs \$x^2\$ \& \&lt;b\&gt;` {
+		t.Fatalf("PlainText: %s", got)
+	}
+	// bidi overrides and control characters could disguise what is stored
+	if got := PlainText("a\u202eb\u2066c\u200fd\x00e\x1bf\u0085g\ufeffh"); got != "abcdefgh" {
+		t.Fatalf("PlainText controls: %q", got)
+	}
 	mustPanic(t, "no counter-example", func() { b.Respond(2, alice, 3, "x") })
 	mustPanic(t, "empty", func() { b.Respond(1, alice, 3, "  ") })
+	mustPanic(t, "empty", func() { b.Respond(1, alice, 3, "\u202e\u200f\x07") })
 	mustPanic(t, "too long", func() { b.Respond(1, alice, 3, strings.Repeat("a", MaxResponseLen+1)) })
 	for i := 1; i < MaxResponses; i++ {
 		b.Respond(1, alice, 3, "ok")

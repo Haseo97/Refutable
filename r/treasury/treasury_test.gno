@@ -212,7 +212,22 @@ func TestSubmitCounterExample(cur realm, t *testing.T) {
 	if ce.ClaimID != "C3" {
 		t.Fatalf("claim id not canonical: %q", ce.ClaimID)
 	}
-	if !strings.Contains(Render("counterexamples?page=1"), "### #3 · claim C3") {
+	if !strings.Contains(Render("counterexamples?page=1"), "### #3 · claim C3") ||
+		!strings.Contains(Render("counterexamples?claim=x&page=1"), "### #3 · claim C3") {
 		t.Fatal("list page 1")
 	}
+
+	// the home page's open problem turns into a credit once C2 falls
+	if !strings.Contains(Render(""), "> **Open problem:** C2 is unbroken.") {
+		t.Fatal("open problem missing")
+	}
+	testing.SetRealm(testing.NewUserRealm(bob))
+	SubmitCounterExample(cross(cur), "C2", "growth=0&churn=9&inflation=20&elasticity=10")
+	home := Render("")
+	if strings.Contains(home, "Open problem") ||
+		!strings.Contains(home, "> **Solved problem:** C2 resisted every single-parameter change, but a combination broke it: [`growth=0&churn=9&inflation=20&elasticity=10`]") ||
+		!strings.Contains(home, "found by `"+bob.String()+"` (1 counter-example so far)") {
+		t.Fatalf("home after C2 falls:\n%s", home[:1500])
+	}
+
 }

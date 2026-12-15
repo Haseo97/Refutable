@@ -145,7 +145,11 @@ func (b *Book) Respond(index int, author address, height int64, text string) {
 	if len(ce.Responses) >= MaxResponses {
 		panic("too many responses")
 	}
-	ce.Responses = append(ce.Responses, Response{Author: author, Height: height, Text: PlainText(text)})
+	clean := PlainText(text)
+	if strings.TrimSpace(clean) == "" {
+		panic("empty response")
+	}
+	ce.Responses = append(ce.Responses, Response{Author: author, Height: height, Text: clean})
 }
 
 func (b *Book) get(index int) *CounterExample {
@@ -218,14 +222,23 @@ func (b *Book) FirstFor(claimID string) (CounterExample, bool) {
 }
 
 // PlainText flattens s to one line and escapes characters that markdown
-// would interpret, so user-provided text renders literally.
+// would interpret, so user-provided text renders literally. '$' is escaped
+// because gnoweb (since gno v1.9.0) renders $…$ as math; '&' because it
+// would start an HTML entity. Control characters and bidirectional
+// overrides are dropped: they could make a response display as something
+// other than what was stored.
 func PlainText(s string) string {
 	var sb strings.Builder
 	for _, r := range s {
-		switch r {
-		case '\n', '\r', '\t':
+		switch {
+		case r == '\n' || r == '\r' || r == '\t':
 			sb.WriteByte(' ')
-		case '\\', '`', '*', '_', '[', ']', '(', ')', '<', '>', '#', '|', '!', '~', '{', '}':
+			continue
+		case r < 0x20 || (r >= 0x7f && r <= 0x9f) || isBidiControl(r):
+			continue
+		}
+		switch r {
+		case '\\', '`', '*', '_', '[', ']', '(', ')', '<', '>', '#', '|', '!', '~', '{', '}', '$', '&':
 			sb.WriteByte('\\')
 			sb.WriteRune(r)
 		default:
@@ -233,4 +246,12 @@ func PlainText(s string) string {
 		}
 	}
 	return sb.String()
+}
+
+// isBidiControl reports the invisible characters that reorder text:
+// marks, embeddings, overrides and isolates, plus the zero-width no-break
+// space.
+func isBidiControl(r rune) bool {
+	return r == 0x061c || r == 0x200e || r == 0x200f || (r >= 0x202a && r <= 0x202e) ||
+		(r >= 0x2066 && r <= 0x2069) || r == 0xfeff
 }
